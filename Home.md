@@ -31,9 +31,8 @@ To answer this question, we need to:
 ## MapReduce Design and Implementation
  The design of the project consists of four chained MapReduce jobs as is shown in figure <a href="#Project design">Figure 1</a>. The first two jobs are multi-step MapReduce jobs that work in parallel to process the two data files separately. Once the first two jobs are completed, a third dependent MapReduce job is triggered. The main purpose of this job is to join the outputs of the first two jobs and emit a single data file. Subsequently, when the third job finishes, a fourth dependent job begins, which focuses on finding Pearson's Correlation Coefficients between the numerical variables. 
 
-<a name="Project design">![Project design](../assets/Capture.PNG) </a>
+![Capture](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/b2fed95d-56d0-423b-9270-2b71cfbb6b23)
 
-For The full tutorial go to [Wiki page](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop.wiki.git)
 
 ### Job 1 and Job 2: Multi-step MapReduce Jobs
 The first two jobs are designed to process the Historical Weather and Historical Wildfire data files separately. Each job consists of multiple steps executed in a sequential manner. These steps involve filtering the data, extracting relevant variables, and performing calculations. The output of these jobs serves as input for the subsequent stages.
@@ -48,6 +47,7 @@ The output of the first mapper is then taken as input for the second mapper. It 
 In each reducer, the input consists of a Text key representing a certain month in a specific year, and a DoubleWritable array containing all the recorded temperatures for that month. The reducer iterates through the array, sums all the values, and calculates the average by dividing the sum by the count of temperature records in that month (array size). Consequently, the average temperature for each month is obtained. The reducer emits the same input Text key (date[YYYY-mm], location) and a DoubleWritable value representing the mean maximum temperature.
 
 The chaining of mappers and reducers within the first job is controlled by the driver class. Default settings for the mapper and reducer functions are overridden, and ChainMapper.addMapper() and ChainReducer.setReducer() methods are employed to determine the execution order, input, and output for each step in the job.
+
 
 Please refer to the driver class for the first MapReduce job for more details on the settings and configuration.
 
