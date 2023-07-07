@@ -29,26 +29,84 @@ To answer this question, we need to:
 
 
 ## MapReduce Design and Implementation
- The design of the project consists of four chained MapReduce jobs as is shown in figure <a href="#Project design">Figure 1</a>. The first two jobs are multi-step MapReduce jobs that work in parallel to process the two data files separately. Once the first two jobs are completed, a third dependent MapReduce job is triggered. The main purpose of this job is to join the outputs of the first two jobs and emit a single data file. Subsequently, when the third job finishes, a fourth dependent job begins, which focuses on finding Pearson's Correlation Coefficients between the numerical variables. 
+ The design of the project consists of four chained MapReduce jobs as is shown in figure <a href="#Project design">Figure 1</a>. The first two jobs are `multi-step` MapReduce jobs that work in parallel to process the two data files separately. Once the first two jobs are completed, a third _dependent_ `MultiInputs` MapReduce job is triggered. The main purpose of this job is to join the outputs of the first two jobs and emit a single data file. When the third job finishes, a fourth _dependent_ job begins, which focuses on finding Pearson's Correlation Coefficients between the numerical variables. 
 
 ![Capture](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/b2fed95d-56d0-423b-9270-2b71cfbb6b23)
 
+## Full Project Design
+In this project, we have implemented a series of four chained MapReduce jobs to analyse the historical weather and wildfire data. The execution order and dependencies of these jobs are controlled by `JobControl'.
+
+Each individual `multi-step` job consists of multiple mappers and a reducer. The execution order of the mappers and reducer within a job follows the order specified in the code. The chaining of mappers and reducers is managed using `ChainMapper` and `ChainReducer`, ensuring that the data flows seamlessly through each step of the job.
+
+To combine the data files, we utilise the `MultipleInputs` functionality, which allows us to pass multiple inputs to the MapReduce job. This enables us to merge the outputs of the previous jobs and process them together in subsequent steps.
 
 ### Job 1 and Job 2: Multi-step MapReduce Jobs
 The first two jobs are designed to process the Historical Weather and Historical Wildfire data files separately. Each job consists of multiple steps executed in a sequential manner. These steps involve filtering the data, extracting relevant variables, and performing calculations. The output of these jobs serves as input for the subsequent stages.
 
+
 #### Historical Weather Processing - First Job
-In the first job of processing the historical weather data, the focus is on the Temperature parameter. To achieve this, the parameter values are filtered to include only temperature. Additionally, the effect of temperature on wildfires is studied for each region individually, necessitating another filter based on the region. However, the parameter filter remains fixed as temperature in the mapper class, while the region filter is determined by the user input in args[5], representing one of the seven Australian regions in the data.
+In the first job of processing the historical weather data, the focus is on the Temperature parameter. To achieve this, the parameter values are filtered to include only temperature. Additionally, the effect of temperature on wildfires is studied for each region individually, necessitating another filter based on the region. The temperature filter will remains fixed in the mapper class, while the region filter is determined by the user input in args[5], representing one of the seven Australian regions in the data.
 
-The first mapper in Job 1 includes the filtering stage and extracts the other variables of interest, namely the date and the maximum temperature. The mapper emits the region as a Text key and (date, max.temperature) as a Text value.
+The first mapper in Job 1 (_WeatherLocationFilterMappaer.java_) includes the filtering stage and extracts the other variables of interest, namely the date and the maximum temperature _max()_. The mapper emits the _region_ as a _Text_ **key** and _(date, max.temperature_) as a _Text_ **value**.
 
-The output of the first mapper is then taken as input for the second mapper. It is important to note that this is a second mapper, not a reducer, which means the records in the file are read row by row, similar to a text file, with variables separated by tabs and commas. This mapper modifies the date by extracting the year and month, sets (date, location) as a Text key, and converts the maximum temperature to a DoubleWritable value. During the shuffle and sort phase, the temperatures (values) for each month in every year (keys) are grouped together and allocated to the same reducer. This arrangement facilitates the computation of the mean temperature for each year-month combination.
+The output of the first mapper is then taken as input for the second mapper (_WeatherDateMapper.java_). It is important to note that this is a second mapper, not a reducer, which means the records in the file are read row by row, similar to a text file, with variables separated by tabs and commas. This mapper modifies the date by extracting the year and month, and sets (_date, location_) as a _Text_ **key**, and converts the _max.temperature_ to a `DoubleWritable` **value**. During the shuffle and sort phase, the temperatures (**values**) for each month in every year (**keys**) are grouped together and allocated to the same reducer. This arrangement facilitates the computation of the mean temperature for each year-month combination.
 
-In each reducer, the input consists of a Text key representing a certain month in a specific year, and a DoubleWritable array containing all the recorded temperatures for that month. The reducer iterates through the array, sums all the values, and calculates the average by dividing the sum by the count of temperature records in that month (array size). Consequently, the average temperature for each month is obtained. The reducer emits the same input Text key (date[YYYY-mm], location) and a DoubleWritable value representing the mean maximum temperature.
+The input for the reducer(_WeatherReducer.java_), the input consists of a _Text_ **key** representing a certain month in a specific year, and a `DoubleWritable` _array_ containing all the recorded temperatures for that month. The reducer iterates through the array, sums all the values, and calculates the average by dividing the sum by the count of temperature records in that month (array size). Consequently, the average temperature for each month is obtained. The reducer emits the same input _Text_ **key** (date[YYYY-mm], location) and a `DoubleWritable` **value** representing the mean maximum temperature.
 
-The chaining of mappers and reducers within the first job is controlled by the driver class. Default settings for the mapper and reducer functions are overridden, and ChainMapper.addMapper() and ChainReducer.setReducer() methods are employed to determine the execution order, input, and output for each step in the job.
+The chaining of mappers and reducers within the first job is controlled by the **driver class** in (_driver.java_). Default settings for the mapper and reducer functions are overridden, and `ChainMapper.addMapper()` and `ChainReducer.setReducer()` methods are employed to determine the execution order, input, and output for each step in the job.
 
 
-Please refer to the driver class for the first MapReduce job for more details on the settings and configuration.
+_For a more comprehensive understanding, please see the commented Java codes for the first multi-step job. The structure of inputs and outputs within the job is described in the table below._
 
-For a more comprehensive understanding, please see the commented Java codes for the first multi-step job. The structure of inputs and outputs within the job is described in Table 3.
+| Stage| Input | Input Type | Output | Output Type |
+| --- | --- | --- | --- | --- |
+| Mapper1 <br /> Filters(region and Temp) | Data set and Row number | K: LongWritable <br /> V: Text | Region, (Date,MaxTemp) <br /> Eg: NSW, (2005-01-13, 5.03 ) | K: Text <br /> V: Text | 
+| Mapper2 <br /> Reformat the date | Region, (Date,MaxTemp) <br /> Region,(YYYY-mm-dd, Temp)  | K: Text <br /> V:Text | (Date,Region),MaxTemp <br /> (YYYY-mm, \%S), 0.0 | K:Text <br /> V:DoubleWritable | 
+| Reducer <br /> Finds the mean of MaxTemp for each year-month | (YYYY-mm,Region) and list of  MaxTemp values for each day of the month in Key | K: Text <br /> V: DoubleWritable | (YYYY-mm), mean(MaxTemp) for the values in the input list | K:Text <br /> V:DoubleWritable | 
+
+#### Historical Wildfire Processing- Second Job
+The second MapReduce job is dedicated to processing the Historical wildfire data. Our objective is to extract the Estimated fire area and Mean estimated fire brightness variables from the data file, along with the Date and Region information.
+
+The processing steps for the HistoricalWildfire dataset are identical to those of the first job. However, in this case, we need to calculate the mean values for two variables instead of one: the fire area and fire brightness. Additionally, the region filtering in the first mapper will take the same region specified in the command line input, which corresponds to the same region used in the first MapReduce job (fifth argument). 
+
+_The commented Java codes for the second multi-step job can be found in (HistoricalFiresMapper.java, HistoricalFiresDateMapper.java and HistoricalWildFiresReducer.java)_
+
+To manage the chaining of mappers and reducer, we rely on the driver class, which controls the execution flow. This is similar to the approach discussed earlier. Detailed information regarding the inputs and outputs formats for each stage of this second multi-step MapReduce job can be found in the table below.
+
+| Stage| Input | Input Type | Output | Output Type |
+| --- | --- | --- | --- | --- |
+| Mapper1 <br /> Filters the region | Data set and Row number | K: LongWritable <br /> V: Text | Region, (Date,FireArea,FireBrightness) <br /> Eg: NSW, ((01/13/2005, 5.03, 300.1) | K: Text <br /> V: Text | 
+| Mapper2 <br /> Reformat the date | Region, (Date, Area, FireBrightness) <br /> Region,(mm-dd-YYYY, 0.0, 0.0)  | K: Text <br /> V:Text | (Date,Region),(Area, FireBrightness) <br /> [(YYYY-mm, \%S), (0.0, 0.0) | K:Text <br /> V: Text | 
+| Reducer <br /> Finds the mean of FireArea and FireBrightness for each year-month | (YYYY-mm, Region) and list of  Text tuples (Area, Brightness) values for each day of the month in Key | K: Text <br /> V: Text | (YYYY-mm), mean(Area, Brightness) for the values in the input list | K:Text <br /> V: Text |
+
+### Joining Data - Third Job
+
+Once we have processed each data file individually, the next step is to combine them to examine the relationship between their variables. This is achieved through the third MapReduce job, referred to as the "**Joining**" job. In this job, the `MultipleInputs.addInputPath()` method in the driver class enables access to multiple inputs for the MapReduce job.
+
+It is important to note that while the previous two jobs run concurrently (simultaneously), the **Joining** job operates in a sequential manner. This sequential execution is enforced by setting dependencies in the `JobControl` within the driver class, ensuring that the Joining job runs after job1 and job2 have completed.
+
+The Joining job starts by running two mappers in parallel. The purpose of these mappers is to label the values from the outputs of the previous MapReduce jobs. The first mapper labels the values from the **"weather"** job output by adding "**T:**" at the beginning. On the other hand, the second mapper labels the values from the "**HistoricalFires**" job output by adding **"F:"** at the start of each value. This labelling process is crucial for ensuring that the variables are joined in the same order consistently. For example, (Temperature, Area, Fire Brightness) will always have the same order for each merged value.
+
+It is worth noting that the input for each mapper is treated as a text file, read row by row, with the inputs separated by some character. In this case, the input is obtained from another MapReduce output, where the keys and values are separated by _tabs_. However, after splitting on the tab, we can handle the inputs as usual, with values separated by commas.
+
+During the sorting and shuffling phase, the output values from each mapper are grouped based on the common key. For example: <br />
+If mapper1 (_histo_Wildfire_join.java_) emits → [(2005-01, NSW), T:30.2] <br />
+and mapper2 (_Join_weather_mappr.java_) emits → [(2005-01, NSW), F:8.5, 301.7] <br />
+Then in sorting and shuffling it becomes → [(2005-01,NSW), {(T:30.2), (F:8.5, 301.7)}] <br />
+
+The reducer waits for the results from the two mappers before commencing its functionality. The main task of the reducer is to iterate through the values for each key. If the value starts with "T:", the reducer places it on the left side of the values and if the value starts with "F:", it allocates it to the right. This approach ensures that the values for each variable always have the same index on the same line. Referring back to the previous example: <br /> 
+the reducer (_JoiningReducer.java_) emits [(2005-01, NSW), (30.2, 8.5, 301.7)]. <br />
+ Thus, the emitted value consistently follows the format (Temp, Area, Brightness), which is essential for consistency and further processing.
+
+Throughout the entire process, the Region information is retained in the data to facilitate better referencing based on the user's choice. However, it could have been removed in the first job if desired. The following table represents the structure of inputs and outputs for the mappers and reducers in the third job. The output of this reducer serves as the initial output of interest for answering the research question. The output directory can be determined by the fourth argument entered during the execution.
+
+| Stage| Input | Input Type | Output | Output Type |
+| --- | --- | --- | --- | --- |
+| Mapper1 <br /> Labels values with (T:) | Data file and Row number | K: LongWritable <br /> V: Text | [(Date,Region), T:AvgTemp] | K: Text <br /> V: Text | 
+| Mapper2 <br /> Labels values with (F:) | Data file and Row number  | K: LongWritable <br /> V:Text | [(Date,Region), (F:AvgTemp, AvgBrightness]] | K:Text <br /> V: Text | 
+| Reducer <br /> Joins the mappers output by common key | key is (date,region) and the values are list of Text tuples labelled by the data source ("F:area,brightness", "T:Temp") | K: Text <br /> V: Text | (Date,Region), (Temp,Area,Brightness) | K:Text <br /> V: Text |
+
+
+### Pearson’s Correlation Coefficients - Fourth Job
+
+ 
