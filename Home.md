@@ -108,5 +108,69 @@ Throughout the entire process, the Region information is retained in the data to
 
 
 ### Pearson’s Correlation Coefficients - Fourth Job
+The purpose of the fourth MapReduce job is to calculate the Pearson correlation coefficient, which measures the linear dependency between two features. The coefficient ranges from 1 to -1, indicating the strength and direction of the linear relationship. A coefficient closer to +1 signifies a strong positive linear relationship, while a coefficient closer to -1 indicates a strong negative linear relationship. A coefficient near 0 suggests no linear dependency between the variables.
 
- 
+The reason for performing this MapReduce job is to determine if the wildfire strength (fire brightness and fire area) is linearly dependent on the weather temperature. The Pearson correlation coefficient between two variables (x and y) can be calculated using the following equation:
+
+$$r = \frac{\sum(x_i - \bar x )(y_i - \bar y )}{\sqrt{(\sum(x^2 - \bar x)^2 (\sum(y_i - \bar y)^2}}$$ 
+
+where r is Pearson's correlation coefficient.
+
+and the equation can be written as, <br />
+ $$r = \frac{\sum xy - \frac{\sum x \sum y}{n}}{\sqrt{\sum(x^2 - \frac{(\sum x)^2}{n} (\sum(y^2 - \frac{(\sum y)^2}{n}}}$$
+
+where, 
+$$\bar x = \frac{\sum x}{n}$$
+and
+$$\bar y = \frac{\sum y}{n}$$
+
+To calculate the correlation coefficient in hadoop mapreduce, the second equation is used. he approach involves breaking down the equation into smaller parts such as, $\sum xy$ ,  $\frac{(\sum x)^2 }{n}$, $\frac{\sum x \sum y}{n} $. After that, the results of all part are aggregated together like a puzzle. This process happens in the _reducer_. Since the correlation calculation only requires the numerical values from the previous job output, the date and location information is disregarded.
+
+Based on the previous MapReduce job output, which consisted of (Temperature, Area, Fire Brightness), we aim to calculate three correlation coefficients:
+The correlation coefficients we want to calculate are between: <br /> 
+(Temperature and Area), (Temperature and Fire brightness) and  (Area and Fire Brightness). Now, if we expressed the coefficients that we need in terms of the values' _indices_ in each row that would be like: 
+
+(Temperature,Area) $\rightarrow$ {(0,1)}. <br />
+(Temperature,Fire Brightness) $\rightarrow$ {(0,2)} <br />
+(Area,Fire Brightness) $\rightarrow ${(1,2)} <br />
+
+where,
+
+0: Temperature index in each row, <br />
+
+1: Area index in each row, <br />
+
+2: Fire Brightness index in each row <br />
+
+Next, let's discuss the mapper's role in this process (_PearsoCorrMApper.java_). The primary task of the mapper is to read each line of data and return a key that contains the  indices for each pair of variables along with a value that had the real measurements at these indices. During the sorting and shuffling phase, all pairs with the same indices will be grouped together. Let's consider a simple example to illustrate this process:
+
+Assume we have the following table: 
+
+
+ row index | Temp | Area | Brightness 
+ --- | --- | --- | --- 
+1 | 30.2| 20.5| 150.8
+2 | 25.1| 40 | 120
+3 | 27 | 10 | 400
+
+Then, the mapper's output for the first row will be: <br />
+K: (0,1) $\rightarrow$ V: {(30.2, 20.5)} <br />
+K: (0,2) $\rightarrow$ V: {(30.2, 150.8)}  <br />
+K: (1, 2) $\rightarrow$ V: {(20.5, 150.8)} <br />
+
+ And, the mapper output for the second row will be: <br />
+K: (0,1) $\rightarrow$ V: {(25.1, 40)} <br />
+K: (0,2) $\rightarrow$ V: {(25.1, 120)} <br />
+K: (1, 2) $\rightarrow$ V: {(40, 120 )} <br />
+
+and for the third row: <br />
+K: (0,1) $\rightarrow$ V: {(27, 10)} <br />
+K: (0,2) $\rightarrow$ V: {(27, 400)} <br />
+K: (1, 2) $\rightarrow$ V: {(10, 400)} <br />
+
+During the sorting and shuffling phase, pairs with the same indices will be grouped together, resulting in the following intermediate output: <br />
+K: (0,1) $\rightarrow$ V: {\{(27, 10), (30.2, 20.5), (25.1, 40)\}} <br />
+K: (0,2)  $\rightarrow$ V: {\{(30.2, 150.8),(25.1, 120),(27, 400)\}} <br />
+K: (1,2)  $\rightarrow$ V: {\{(20.5, 150.8),(40, 120 ),(10, 400)\}} <br />
+
+This grouping allows the reducer (_PearsonCorrReducer.java_) to process each group of values for the same pair of indices, enabling the calculation of correlation coefficients.
