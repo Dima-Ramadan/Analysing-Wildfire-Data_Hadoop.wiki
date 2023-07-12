@@ -7,7 +7,7 @@ The main aim of this project is to use Chained Hadoop MapReduce jobs to analyse 
 Wildfires are uncontrollable fires that occur in green vegetation and wild areas, such as forests and farms. They have been affecting green areas worldwide for many years, causing significant harm to humans, trees, and animals. This project focuses on analyzing historical weather and wildfire activities data collected in Australia between 2005 and 2021. 
 
 ### Dataset
-The project utilizes two datasets from the IBM wildfire data repository (IBM, 2022):
+The project utilizes two datasets from the IBM wildfire data repository. [Predicting wildfires with weather forecast data url: [(https://developer.ibm.com/exchanges/data/all/spot-challenge-wildfires/)](https://developer.ibm.com/exchanges/data/all/spot-challenge-wildfires/) .]
 
 **Historical Wildfires:** This dataset contains estimated measures for wildfire activities. The data was collected and processed by NASA's Earth Science Data and Information System (ESDIS) using satellite data. Each record represents a wildfire event, labeled by date and aggregated to a daily level. The dataset includes variables such as fire area and fire brightness.
 
