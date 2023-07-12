@@ -31,7 +31,7 @@ To answer this question, we need to:
 ## MapReduce Design and Implementation
  The design of the project consists of four chained MapReduce jobs as is shown in figure <a href="#Project design">Figure 1</a>. The first two jobs are `multi-step` MapReduce jobs that work in parallel to process the two data files separately. Once the first two jobs are completed, a third _dependent_ `MultiInputs` MapReduce job is triggered. The main purpose of this job is to join the outputs of the first two jobs and emit a single data file. When the third job finishes, a fourth _dependent_ job begins, which focuses on finding Pearson's Correlation Coefficients between the numerical variables. 
 
-![Capture](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/b2fed95d-56d0-423b-9270-2b71cfbb6b23)
+<img src="https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/b2fed95d-56d0-423b-9270-2b71cfbb6b23" width="800" height = 600>
 
 ## Full Project Design
 In this project, we have implemented a series of four chained MapReduce jobs to analyse the historical weather and wildfire data. The execution order and dependencies of these jobs are controlled by `JobControl'.
@@ -181,26 +181,23 @@ This grouping allows the reducer (_PearsonCorrReducer.java_) to process each gro
 | Reducer <br /> finds Pearson's corr coefficients (r) | [(index1,index2), (value1, value2)] <br />  K: (i,j) <br /> V: (x,y) | K: Text <br /> V: Text | The index as a key and the correlation between every two variables. | K:Text <br /> V: DoubleWritable |
 
 ### Driver Class
-In the driver class, which is responsible for controlling the execution flow of the MapReduce jobs, the chaining of jobs and their execution are handled. This section focuses on the code snippets for chaining the jobs and running them.
+In the driver class, which is responsible for controlling the execution flow of the `MapReduce` jobs, the chaining of jobs and their execution are handled. This section focuses on the code snippets for chaining the jobs and running them.
 
 Firstly, the driver class checks the number of arguments provided in the command prompt. In this project, it expects six arguments: the driver class itself (wildFire), the input path for the historical weather text file, the input path for the historical wildfires text file, the output directory for the _Joining_ job output, the output directory for the _correlation_ output, and the selected _region_ (case insensitive) in Australia (NSW, NT, QL, SA, TA, VI, or WA). The command prompt instructions are shown in the next figure.
 
-![image](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/739a5460-5c03-42dc-a2f6-52a083e4ab6f)
+<img src="https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/739a5460-5c03-42dc-a2f6-52a083e4ab6f" width="1000">
 
+After that, the settings for each MapReduce job are declared as discussed in the earlier sections. Additionally, the settings for controlling the job chaining process are introduced. Each input for the MapReduce jobs is treated as a new text file, even if it is an output of a previous job. Therefore, all job inputs are of type `LongWritable`.
 
-After that, the settings for each MapReduce job are declared as discussed in the earlier sections. Additionally, the settings for controlling the job chaining process are introduced. Each input for the MapReduce jobs is treated as a new text file, even if it is an output of a previous job. Therefore, all job inputs are of type LongWritable.
+The dependencies between jobs are set using `ControlledJob()`. For example, job3 depends on job1 and job2, so it will not start until job1 and job2 finish their execution. The dependencies are passed as an ArrayList to the method, even if there is only one dependency. If there are no dependencies, the `ArrayList` is replaced with `null`. The chaining process itself is controlled by `JobControl`, where a `JobControl` instance is initialized for the chaining process. In this case, there is one process that controls all jobs, named _"wildFire MRJobs"_. All the `ControlledJobs` are added to the `JobControl`.
 
-The dependencies between jobs are set using ControlledJob(). For example, job3 depends on job1 and job2, so it will not start until job1 and job2 finish their execution. The dependencies are passed as an ArrayList to the method, even if there is only one dependency. If there are no dependencies, the ArrayList is replaced with null. The chaining process itself is controlled by JobControl, where a JobControl instance is initialized for the chaining process. In this case, there is one process that controls all jobs, named "wildFire MRJobs". All the ControlledJobs are added to the JobControl.
+To run the chained jobs, `Thread()` is used. It starts the defined `JobContro`l and continuously checks if all the jobs have been executed. Once all the jobs have finished, the code exits. The code snippet bellow shows the libraries used in the driver class.
 
-To run the chained jobs, Thread() is used. It starts the defined JobControl and continuously checks if all the jobs have been executed. Once all the jobs have finished, the code exits. The code snippet bellow shows the libraries used in the driver class.
+<img src="https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/c2b7f321-eaea-4bad-bbb5-df415cd4b75d" width="700">
 
-![image](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/c2b7f321-eaea-4bad-bbb5-df415cd4b75d)
+ and the next code shows the Java code snippets for `JobControl()` and `Thread()` (for more detailed code you can refer to the code files). 
 
-
- and the next code shows the Java code snippets for JobControl() and Thread() (for more detailed code you can refer to the code files). 
-
-![image](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/1e6c8277-f7ea-42f9-aa00-aca17c762c09)
-
+<img src="https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/1e6c8277-f7ea-42f9-aa00-aca17c762c09" width="700">
 
 ## Reflection:
 
