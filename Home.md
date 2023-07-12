@@ -193,6 +193,7 @@ After that, the settings for each MapReduce job are declared as discussed in the
 The dependencies between jobs are set using ControlledJob(). For example, job3 depends on job1 and job2, so it will not start until job1 and job2 finish their execution. The dependencies are passed as an ArrayList to the method, even if there is only one dependency. If there are no dependencies, the ArrayList is replaced with null. The chaining process itself is controlled by JobControl, where a JobControl instance is initialized for the chaining process. In this case, there is one process that controls all jobs, named "wildFire MRJobs". All the ControlledJobs are added to the JobControl.
 
 To run the chained jobs, Thread() is used. It starts the defined JobControl and continuously checks if all the jobs have been executed. Once all the jobs have finished, the code exits. The code snippet bellow shows the libraries used in the driver class.
+
 ![image](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/c2b7f321-eaea-4bad-bbb5-df415cd4b75d)
 
 
@@ -200,4 +201,14 @@ To run the chained jobs, Thread() is used. It starts the defined JobControl and 
 
 ![image](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/1e6c8277-f7ea-42f9-aa00-aca17c762c09)
 
+
+## Reflection:
+
+In this tutorial, we have successfully implemented a series of four chained MapReduce jobs to analyse wildfire data and its relationship with weather conditions. By breaking down the problem into smaller tasks and chaining them together, we have achieved several advantages in terms of manageability and performance.
+
+Dividing the problem into smaller sub-problems allowed us to focus on specific tasks in each job, making development and debugging easier. Moreover, by keeping the output of mappers in memory instead of storing it on disk, we reduced disk I/O operations, leading to improved efficiency.
+
+However, it is essential to be mindful of memory usage, especially when working with large datasets. As the size of mapper outputs can become substantial, proper memory management becomes crucial to ensure smooth execution.
+
+Looking ahead, for those interested in more advanced tasks, an exciting avenue to explore is utilising the entire wildfire dataset and modifying the code to analyse all available weather conditions. This expanded analysis would provide a more comprehensive understanding of the relationship between weather conditions and wildfires, offering valuable insights for further research.
 
