@@ -173,4 +173,31 @@ K: (0,1) $\rightarrow$ V: {\{(27, 10), (30.2, 20.5), (25.1, 40)\}} <br />
 K: (0,2)  $\rightarrow$ V: {\{(30.2, 150.8),(25.1, 120),(27, 400)\}} <br />
 K: (1,2)  $\rightarrow$ V: {\{(20.5, 150.8),(40, 120 ),(10, 400)\}} <br />
 
-This grouping allows the reducer (_PearsonCorrReducer.java_) to process each group of values for the same pair of indices, enabling the calculation of correlation coefficients.
+This grouping allows the reducer (_PearsonCorrReducer.java_) to process each group of values for the same pair of indices, enabling the calculation of correlation coefficients. The table below shows the structure of the inputs and outputs for the job.
+
+| Stage| Input | Input Type | Output | Output Type |
+| --- | --- | --- | --- | --- |
+| Mapper1 <br /> index the the pairs for each correlation coefficient | Data file and Row number | K: LongWritable <br /> V: Text | the keys are the indices pairs for each two variables and the values are the measurements in those indices  | K: Text <br /> V: Text | 
+| Reducer <br /> finds Pearson's corr coefficients (r) | [(index1,index2), (value1, value2)] <br />  K: (i,j) <br /> V: (x,y) | K: Text <br /> V: Text | The index as a key and the correlation between every two variables. | K:Text <br /> V: DoubleWritable |
+
+### Driver Class
+In the driver class, which is responsible for controlling the execution flow of the MapReduce jobs, the chaining of jobs and their execution are handled. This section focuses on the code snippets for chaining the jobs and running them.
+
+Firstly, the driver class checks the number of arguments provided in the command prompt. In this project, it expects six arguments: the driver class itself (wildFire), the input path for the historical weather text file, the input path for the historical wildfires text file, the output directory for the _Joining_ job output, the output directory for the _correlation_ output, and the selected _region_ (case insensitive) in Australia (NSW, NT, QL, SA, TA, VI, or WA). The command prompt instructions are shown in the next figure.
+
+![image](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/739a5460-5c03-42dc-a2f6-52a083e4ab6f)
+
+
+After that, the settings for each MapReduce job are declared as discussed in the earlier sections. Additionally, the settings for controlling the job chaining process are introduced. Each input for the MapReduce jobs is treated as a new text file, even if it is an output of a previous job. Therefore, all job inputs are of type LongWritable.
+
+The dependencies between jobs are set using ControlledJob(). For example, job3 depends on job1 and job2, so it will not start until job1 and job2 finish their execution. The dependencies are passed as an ArrayList to the method, even if there is only one dependency. If there are no dependencies, the ArrayList is replaced with null. The chaining process itself is controlled by JobControl, where a JobControl instance is initialized for the chaining process. In this case, there is one process that controls all jobs, named "wildFire MRJobs". All the ControlledJobs are added to the JobControl.
+
+To run the chained jobs, Thread() is used. It starts the defined JobControl and continuously checks if all the jobs have been executed. Once all the jobs have finished, the code exits. The code snippet bellow shows the libraries used in the driver class.
+![image](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/c2b7f321-eaea-4bad-bbb5-df415cd4b75d)
+
+
+ and the next code shows the Java code snippets for JobControl() and Thread() (for more detailed code you can refer to the code files). 
+
+![image](https://github.com/Dima-Ramadan/Analysing-Wildfire-Data_Hadoop/assets/69980464/1e6c8277-f7ea-42f9-aa00-aca17c762c09)
+
+
