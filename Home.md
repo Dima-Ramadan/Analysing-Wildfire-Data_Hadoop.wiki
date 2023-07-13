@@ -1,5 +1,5 @@
 
-# Welcome to Analysing Wildfire Data Using Chained Hadoop MapReduce JobsTutorial
+# Welcome to Analysing Wildfire Data Using Chained Hadoop MapReduce Jobs Tutorial
 
 The main aim of this project is to use Chained Hadoop MapReduce jobs to analyse historical weather and wildfire activities data in Australia. We explore the impact of temperature on the strength of wildfires and the extent of burnt areas. By leveraging the power of Hadoop MapReduce, we can efficiently process large-scale datasets and gain insights into this critical issue.
 
